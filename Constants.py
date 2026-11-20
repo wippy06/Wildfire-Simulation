@@ -1,0 +1,2 @@
+MAX_HOURS = 10
+PADDING = 2
