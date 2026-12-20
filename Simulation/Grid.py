@@ -49,45 +49,17 @@ class Grid:
                 )
     
     def step_time(self, weather):
-        """
         # set weather
         self.set_weather(weather)
 
+        # get probability grid
         self.probability_grid = self.calc_probability_grid()
 
-        # update cell states burning cells to burnt
-        for i in range(int(self.grid_size[0])):
-            for j in range(int(self.grid_size[1])):
-                if not self.grid[i][j].get_ablaze():
-                    continue
-
-                # update ablaze cells to burnt
-                self.burnt_out(i, j)
-
-        # update ablaze cells based on probability grid
-        for i in range(int(self.grid_size[0])):
-            for j in range(int(self.grid_size[1])):
-                if self.grid[i][j].get_burnt() or self.grid[i][j].get_ablaze():
-                    continue
-
-                probability = self.probability_grid[i][j]
-
-                if self.rng.random() < probability:
-                    self.ignite(i, j)
-        """
-
-        # Update weather conditions.
-        self.set_weather(weather)
-
-        # Calculate spread from cells that are currently burning.
-        self.probability_grid = self.calc_probability_grid()
-
-        # Work out which new cells ignite during this timestep.
-        new_ignitions = []
+        # list of tutples of coordinates
+        ignite = []
 
         for i in range(self.grid_rows):
             for j in range(self.grid_cols):
-
                 cell = self.grid[i][j]
 
                 if cell.get_burnt() or cell.get_ablaze() or cell.get_non_burnable():
@@ -96,15 +68,15 @@ class Grid:
                 probability = self.probability_grid[i, j]
 
                 if self.rng.random() < probability:
-                    new_ignitions.append((i, j))
+                    ignite.append((i, j))
 
-        # Advance the age of cells that were already burning.
+        # advance burning age
         for i in range(self.grid_rows):
             for j in range(self.grid_cols):
                 self.grid[i][j].advance_burning()
 
-        # Ignite new cells after ageing existing fires.
-        for i, j in new_ignitions:
+        # ignite new cells
+        for i, j in ignite:
             self.ignite(i, j)
 
     def ignite(self, row, column):
@@ -118,34 +90,20 @@ class Grid:
 
     
     def calc_probability_grid(self):
-        """
-        Calculate the full-grid ignition probability.
+        # grid
+        probability_grid = np.zeros(self.grid_size,dtype=np.float64)
 
-        Only currently burning cells contribute to fire spread.
-        Overlapping probabilities are combined assuming
-        independent ignition events.
-        """
-
-        probability_grid = np.zeros(
-            self.grid_size,
-            dtype=np.float64
-        )
-
-        # Find only the cells currently burning.
-        active_cells = [
-            (i, j, self.grid[i][j])
-            for i in range(self.grid_rows)
-            for j in range(self.grid_cols)
-            if self.grid[i][j].get_ablaze()
-        ]
+        # burning cells
+        burning = []
+        for i in range(self.grid_rows):
+            for j in range(self.grid_cols):
+                if self.grid[i][j].get_ablaze():
+                    burning.append((i, j, self.grid[i][j]))
 
         # Store the probability that a cell remains unignited.
-        survival_grid = np.ones(
-            self.grid_size,
-            dtype=np.float64
-        )
+        survival_grid = np.ones(self.grid_size,dtype=np.float64)
 
-        for i, j, cell in active_cells:
+        for i, j, cell in burning:
 
             probability_subgrid = cell.calc_probability_subgrid()
 
@@ -190,7 +148,7 @@ class Grid:
         probability_grid = 1.0 - survival_grid
 
         # Already burning or burnt cells cannot ignite again.
-        for i, j, cell in active_cells:
+        for i, j, cell in burning:
             probability_grid[i, j] = 0.0
 
         return probability_grid

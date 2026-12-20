@@ -1,4 +1,4 @@
-from Constants import CELL_SIZE, MAX_BURN_TIME
+from Constants import CELL_SIZE, MAX_BURN_TIME, WIND_DIVIDOR, SLOPE_FACTOR, SPEED_FACTOR
 import math
 import numpy as np
 
@@ -20,8 +20,8 @@ class Cell:
         self.longitude = cell_data["longitude"]
         self.latitude = cell_data["latitude"]
         self.weather_id = cell_data["weather_id"]
-        self.slope_east = cell_data["slope_east"]*1.1
-        self.slope_north = cell_data["slope_north"]*1.1
+        self.slope_east = cell_data["slope_east"]*SLOPE_FACTOR
+        self.slope_north = cell_data["slope_north"]*SLOPE_FACTOR
         self.fuel_class = cell_data["fuel_class"]
 
         # weather
@@ -83,8 +83,8 @@ class Cell:
 
     def calc_spread_directions(self):
         # convert to freedom
-        imperial_wind_east = 196.850394*self.wind_east_mps/3
-        imperial_wind_north = 196.850394*self.wind_north_mps/3
+        imperial_wind_east = 196.850394*self.wind_east_mps/WIND_DIVIDOR
+        imperial_wind_north = 196.850394*self.wind_north_mps/WIND_DIVIDOR
 
         # calculate in nesw
         north = self.calc_rate_of_spread(self.fuel_loading, self.depth, self.SAV_ratio, self.heat_content, self.density, self.moisture_content, self.total_mineral_content, self.effective_mineral_content, imperial_wind_north, self.slope_north, self.dead_moisture_content)
@@ -93,10 +93,10 @@ class Cell:
         west = self.calc_rate_of_spread(self.fuel_loading, self.depth, self.SAV_ratio, self.heat_content, self.density, self.moisture_content, self.total_mineral_content, self.effective_mineral_content, -imperial_wind_east, -self.slope_east, self.dead_moisture_content)
 
         # convert to the normality of SI units m/h
-        north = north * 18.288 *3
-        east = east * 18.288 *3
-        south = south * 18.288 *3
-        west = west * 18.288 *3
+        north = north * 18.288 *SPEED_FACTOR
+        east = east * 18.288 *SPEED_FACTOR
+        south = south * 18.288 *SPEED_FACTOR
+        west = west * 18.288 *SPEED_FACTOR
 
         # convert to grids per time step
         north = north / self.cell_size
@@ -131,99 +131,38 @@ class Cell:
 
     
     def calc_probability_subgrid(self):
-        """
-        Calculate an elliptical fire-spread probability kernel.
-
-        Spread rates are expressed in grid cells per simulation
-        timestep, as returned by calc_spread_directions().
-
-        Returns
-        -------
-        np.ndarray
-            Two-dimensional probability kernel centred on this cell.
-        """
-
         north, east, south, west = self.calc_spread_directions()
 
-        # Ensure spread rates are valid and non-negative.
-        north, east, south, west = np.maximum(
-            np.asarray([north, east, south, west], dtype=float),
-            0.0
-        )
+        # no negative directions
+        north = max(north, 0)
+        east = max(east, 0)
+        south = max(south, 0)
+        west = max(west, 0)
 
-        # Extend the kernel slightly beyond the nominal spread distance.
-        # This provides a smooth transition in ignition probability.
-        spread_factor = 1.5
+        # size of subgrid
+        max_radius = max(north, east, south, west)
+        size = int(math.ceil(max_radius))
 
-        max_radius = max(north, east, south, west) * spread_factor
+        row_idx = np.arange(-size, size + 1)
+        col_idx = np.arange(-size, size + 1)
 
-        if max_radius <= 0 or not np.isfinite(max_radius):
-            return np.zeros((1, 1), dtype=float)
+        rows, cols = np.meshgrid(row_idx, col_idx, indexing="ij")
 
-        # Determine kernel dimensions.
-        dims = int(math.ceil(max_radius))
+        probabilities = np.zeros(rows.shape, dtype=float)
 
-        # Coordinate offsets from the burning cell.
-        row_offsets = np.arange(-dims, dims + 1)
-        col_offsets = np.arange(-dims, dims + 1)
+        # north and south
+        north_mask = (cols == 0) & (rows < 0)
+        south_mask = (cols == 0) & (rows > 0)
+        probabilities[north_mask] = np.clip(1 - np.abs(rows[north_mask]) / north, 0, 1)
+        probabilities[south_mask] = np.clip(1 - np.abs(rows[south_mask]) / south, 0, 1)
 
-        row_grid, col_grid = np.meshgrid(
-            row_offsets,
-            col_offsets,
-            indexing="ij"
-        )
-
-        # Select the appropriate directional spread rate.
-        row_rates = np.where(
-            row_grid < 0,
-            north,
-            south
-        )
-
-        col_rates = np.where(
-            col_grid > 0,
-            east,
-            west
-        )
-
-        # Avoid division by zero in directions with no spread.
-        row_distance = np.zeros_like(row_grid, dtype=float)
-        col_distance = np.zeros_like(col_grid, dtype=float)
-
-        valid_rows = row_rates > 0
-        valid_cols = col_rates > 0
-
-        row_distance[valid_rows] = (
-            row_grid[valid_rows] /
-            row_rates[valid_rows]
-        )
-
-        col_distance[valid_cols] = (
-            col_grid[valid_cols] /
-            col_rates[valid_cols]
-        )
-
-        # Disallow spread in directions with zero rate of spread.
-        row_distance[~valid_rows & (row_grid != 0)] = np.inf
-        col_distance[~valid_cols & (col_grid != 0)] = np.inf
-
-        # Calculate elliptical normalised distance.
-        distance = np.sqrt(
-            row_distance**2 + col_distance**2
-        )
-
-        # Convert distance into a smooth ignition probability.
-        probabilities = np.clip(
-            spread_factor - distance,
-            0.0,
-            1.0
-        )
-
-        # The burning cell itself does not need to ignite again.
-        probabilities[dims, dims] = 0.0
+        # east and west
+        east_mask = (rows == 0) & (cols > 0)
+        west_mask = (rows == 0) & (cols < 0)
+        probabilities[east_mask] = np.clip(1 - np.abs(cols[east_mask]) / east, 0, 1)
+        probabilities[west_mask] = np.clip(1 - np.abs(cols[west_mask]) / west, 0, 1)
 
         return probabilities
-
 
     def __repr__(self):
         # -1 for burnt/non-burnable, 1 for ablaze, 0 for burnable not ablaze 
