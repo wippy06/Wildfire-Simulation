@@ -20,8 +20,8 @@ class Cell:
         self.longitude = cell_data["longitude"]
         self.latitude = cell_data["latitude"]
         self.weather_id = cell_data["weather_id"]
-        self.slope_east = cell_data["slope_east"]
-        self.slope_north = cell_data["slope_north"]
+        self.slope_east = cell_data["slope_east"]*1.1
+        self.slope_north = cell_data["slope_north"]*1.1
         self.fuel_class = cell_data["fuel_class"]
 
         # weather
@@ -33,7 +33,7 @@ class Cell:
         self.depth = cell_data["Fuel bed depth (ft)"]
         self.SAV_ratio = cell_data["SAV ratio dead 1-hr (1/ft)"]
         self.heat_content = cell_data["Heat content (BTU/lb)"]
-        self.density = 10
+        self.density = 32
         self.moisture_content = 0.01
         self.total_mineral_content = 0
         self.effective_mineral_content = 1
@@ -83,8 +83,8 @@ class Cell:
 
     def calc_spread_directions(self):
         # convert to freedom
-        imperial_wind_east = 196.850394*self.wind_east_mps
-        imperial_wind_north = 196.850394*self.wind_north_mps
+        imperial_wind_east = 196.850394*self.wind_east_mps/3
+        imperial_wind_north = 196.850394*self.wind_north_mps/3
 
         # calculate in nesw
         north = self.calc_rate_of_spread(self.fuel_loading, self.depth, self.SAV_ratio, self.heat_content, self.density, self.moisture_content, self.total_mineral_content, self.effective_mineral_content, imperial_wind_north, self.slope_north, self.dead_moisture_content)
@@ -93,10 +93,10 @@ class Cell:
         west = self.calc_rate_of_spread(self.fuel_loading, self.depth, self.SAV_ratio, self.heat_content, self.density, self.moisture_content, self.total_mineral_content, self.effective_mineral_content, -imperial_wind_east, -self.slope_east, self.dead_moisture_content)
 
         # convert to the normality of SI units m/h
-        north = north * 18.288
-        east = east * 18.288
-        south = south * 18.288
-        west = west * 18.288
+        north = north * 18.288 *3
+        east = east * 18.288 *3
+        south = south * 18.288 *3
+        west = west * 18.288 *3
 
         # convert to grids per time step
         north = north / self.cell_size
