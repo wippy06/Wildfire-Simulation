@@ -33,8 +33,8 @@ class Cell:
         self.depth = cell_data["Fuel bed depth (ft)"]
         self.SAV_ratio = cell_data["SAV ratio dead 1-hr (1/ft)"]
         self.heat_content = cell_data["Heat content (BTU/lb)"]
-        self.density = 32
-        self.moisture_content = 0.01
+        self.density = 10
+        self.moisture_content = 0.05
         self.total_mineral_content = 0
         self.effective_mineral_content = 1
         self.dead_moisture_content = cell_data["Dead fuel extinction moisture (percent)"]/100

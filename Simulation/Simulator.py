@@ -6,6 +6,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap, BoundaryNorm
 import base64
+import os
 
 class Simulator:
     def __init__(self):
@@ -22,8 +23,16 @@ class Simulator:
 
         self.grid = Grid(self.cells, self.weather[self.weather["time_utc"] == self.weather_times.iloc[self.step_index]])
 
+        self.running_IoU = []
+        self.running_observed_area = []
+        self.running_modelled_area = []
+
         print(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"])
         self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"]+1, self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"]-1, self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"]+1)
+        self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"]-1)
         self.grid.set_probability_grid()
 
     def load_data(self):
@@ -141,8 +150,6 @@ class Simulator:
         5 = Observed and modelled overlap
         """
 
-        from matplotlib.colors import ListedColormap, BoundaryNorm
-
         # Construct modelled state grid.
         state_grid = np.zeros(self.grid_size, dtype=np.uint8)
 
@@ -212,8 +219,8 @@ class Simulator:
                 "white",       # Unburnt
                 "grey",        # Non-burnable
                 "firebrick",   # Modelled burnt only
-                "orange",      # Currently burning only
-                "limegreen",   # Observed only
+                "firebrick",      # Currently burning only
+                "orange",   # Observed only
                 "blue"         # Observed and modelled
             ]
 
@@ -241,6 +248,25 @@ class Simulator:
         else:
             self.fire_image.set_data(combined_grid)
 
+        union_count = 0
+        intersection_count = 0
+        modelled_area = 0
+        observed_area = 0
+
+        for cell in combined_grid.flatten():
+            if cell>1:
+                union_count += 1
+            if cell==5:
+                intersection_count += 1
+            if cell ==4:
+                observed_area += 1
+            if cell == 2 or cell == 3:
+                modelled_area += 1
+        
+        self.running_IoU.append(intersection_count/union_count)
+        self.running_modelled_area.append(modelled_area * 0.5 * 0.5) # km^2
+        self.running_observed_area.append(observed_area * 0.5 * 0.5) # km^2
+
         # Update title.
         title = (
             f"Wildfire Simulation - "
@@ -250,12 +276,42 @@ class Simulator:
         if observation_time is not None:
             title += f"\nLatest observation: {observation_time}"
 
+        title += f"\nIntersection over Union: {round(intersection_count/union_count, 3)}"
+
+        print(title)
+
         self.title.set_text(title)
 
         self.fig.canvas.draw_idle()
         self.fig.canvas.flush_events()
 
         plt.pause(0.001)
+
+        # Save screenshot of current timestep.
+        os.makedirs("Results", exist_ok=True)
+
+        filename = os.path.join(
+            "Results",
+            f"{self.step_index + 1}.png"
+        )
+
+        self.fig.savefig(filename, dpi=300, bbox_inches="tight")
+
+    def save_results(self):
+        """Save simulation metrics to a CSV file."""
+
+        os.makedirs("Results", exist_ok=True)
+
+        results = pd.DataFrame({
+            "Timestep": range(1, len(self.running_IoU) + 1),
+            "IoU": self.running_IoU,
+            "Modelled Area (km^2)": self.running_modelled_area,
+            "Observed Area (km^2)": self.running_observed_area
+        })
+
+        results.to_csv("Results/simulation_metrics.csv", index=False)
+
+        print("Simulation results saved to Results/simulation_metrics.csv")
 
     def run(self):
         for step in range(len(self.weather_times)):
@@ -265,4 +321,5 @@ class Simulator:
 
             self.draw()
 
-            time.sleep(0.05)
+            #time.sleep(0.05)
+        self.save_results()

@@ -15,10 +15,8 @@ class Grid:
 
         self.grid_size = (self.grid_rows, self.grid_cols)
 
-        self.grid = [
-            [None for _ in range(self.grid_cols)]
-            for _ in range(self.grid_rows)
-        ]
+        self.grid = [[None for _ in range(self.grid_cols)]for _ in range(self.grid_rows)]
+
         self.initialise_grid()
 
         self.set_weather(weather_start)
@@ -88,7 +86,6 @@ class Grid:
     def get_cell(self, location):
         return self.grid[location[0]][location[1]]
 
-    
     def calc_probability_grid(self):
         # grid
         probability_grid = np.zeros(self.grid_size,dtype=np.float64)
