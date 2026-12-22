@@ -204,7 +204,7 @@ class Simulator:
                 "white",       # Unburnt
                 "grey",        # Non-burnable
                 "firebrick",   # Modelled burnt only
-                "firebrick",      # Currently burning only
+                "orange",      # Currently burning only
                 "orange",   # Observed only
                 "blue"         # Observed and modelled
             ]
@@ -261,7 +261,7 @@ class Simulator:
         if observation_time is not None:
             title += f"\nLatest observation: {observation_time}"
 
-        title += f"\nIntersection over Union: {round(intersection_count/union_count, 3)}"
+        #title += f"\nIntersection over Union: {round(intersection_count/union_count, 3)}"
 
         print(title)
 
@@ -272,7 +272,6 @@ class Simulator:
 
         plt.pause(0.001)
 
-        '''
         # Save screenshot of current timestep.
         os.makedirs("Results", exist_ok=True)
 
@@ -282,7 +281,7 @@ class Simulator:
         )
 
         self.fig.savefig(filename, dpi=300, bbox_inches="tight")
-        '''
+
 
     def save_results(self):
         """Save simulation metrics to a CSV file."""
