@@ -1,6 +1,5 @@
 from Constants import FIRE_DATA_FILE, FUEL_MODEL_DATA_FILE
 from Simulation.Grid import Grid
-import time
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -121,27 +120,13 @@ class Simulator:
         )
 
     def get_observation_grid(self, observation):
-        """
-        Decode a Base64-encoded observation mask into a 2D grid.
-        """
-
-        mask = np.frombuffer(
-            base64.b64decode(observation["mask_bits"]),
-            dtype=np.uint8
-        )
-
+        mask = np.frombuffer(base64.b64decode(observation["mask_bits"]),dtype=np.uint8)
         mask = np.unpackbits(mask, bitorder="little")
 
-        return mask[:np.prod(self.grid_size)].reshape(
-            self.grid_size
-        )
+        return mask[:np.prod(self.grid_size)].reshape(self.grid_size)
 
-    
-    
     def draw(self):
         """
-        Display modelled and observed fire spread.
-
         0 = Unburnt
         1 = Non-burnable
         2 = Modelled burnt only
@@ -258,9 +243,9 @@ class Simulator:
                 union_count += 1
             if cell==5:
                 intersection_count += 1
-            if cell ==4:
+            if cell ==4 or cell ==5:
                 observed_area += 1
-            if cell == 2 or cell == 3:
+            if cell == 2 or cell == 3 or cell == 5:
                 modelled_area += 1
         
         self.running_IoU.append(intersection_count/union_count)
@@ -287,6 +272,7 @@ class Simulator:
 
         plt.pause(0.001)
 
+        '''
         # Save screenshot of current timestep.
         os.makedirs("Results", exist_ok=True)
 
@@ -296,6 +282,7 @@ class Simulator:
         )
 
         self.fig.savefig(filename, dpi=300, bbox_inches="tight")
+        '''
 
     def save_results(self):
         """Save simulation metrics to a CSV file."""
