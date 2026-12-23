@@ -78,7 +78,7 @@ class Simulator:
 
         ignition_time = pd.to_datetime(self.ignition.iloc[0]["ignition_time_utc"],utc=True)
 
-        self.weather_times = self.weather["time_utc"].loc[lambda t: t >= ignition_time].drop_duplicates().sort_values().reset_index(drop = True)
+        self.weather_times = self.weather["time_utc"].loc[lambda t: t >= ignition_time].drop_duplicates().sort_values().reset_index(drop = True).head(100)
 
         self.weather = self.weather[self.weather["time_utc"].isin(self.weather_times)].reset_index(drop = True).copy()
 
@@ -204,7 +204,7 @@ class Simulator:
                 "white",       # Unburnt
                 "grey",        # Non-burnable
                 "firebrick",   # Modelled burnt only
-                "orange",      # Currently burning only
+                "firebrick",      # Currently burning only
                 "orange",   # Observed only
                 "blue"         # Observed and modelled
             ]
@@ -261,7 +261,7 @@ class Simulator:
         if observation_time is not None:
             title += f"\nLatest observation: {observation_time}"
 
-        #title += f"\nIntersection over Union: {round(intersection_count/union_count, 3)}"
+        title += f"\nIntersection over Union: {round(intersection_count/union_count, 3)}"
 
         print(title)
 
