@@ -4,9 +4,8 @@ import numpy as np
 
 class Cell:
     def __init__(self, cell_data):
-        """
-        individual cell data
-        """
+        # individual cell data
+
         self.ablaze = False
         self.burnt = False
         self.non_burnable = False

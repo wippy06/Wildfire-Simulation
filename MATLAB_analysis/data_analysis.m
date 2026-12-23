@@ -3,13 +3,13 @@ clc
 clf
 close all
 
-data = readtable('simulation_metrics_kincade.csv');
+data = readtable('simulation_metrics.csv');
 
 figure(1)
 plot(data.Timestep, data.IoU*100,LineWidth=2)
 xlabel('Timestep/hrs')
 ylabel('IoU/%')
-title('IoU Over Time, Kincade')
+title('IoU Over Time')
 grid on
 
 figure(2)
@@ -19,7 +19,7 @@ plot(data.Timestep, data.ObservedArea_km_2_, Color="blue",LineWidth=2)
 hold off
 xlabel('Timestep/hrs')
 ylabel('Area/km^2')
-title('Area Over Time, Kincade')
+title('Area Over Time')
 legend('Modelled Area', 'Observed Area', Location='best')
 grid on
 
@@ -35,7 +35,7 @@ hold off
 r = R(1,2);
 pValue = P(1,2);
 
-title(sprintf('Modelled vs Observed Area, Kincade\nr = %.3f, p = %.4g', r, pValue))
+title(sprintf('Modelled vs Observed Area\nr = %.3f, p = %.4g', r, pValue))
 xlabel('Modelled Area/km^2')
 ylabel('Observed Area/km^2')
 legend('Data', 'Linear fit', Location='northwest')

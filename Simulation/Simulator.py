@@ -27,11 +27,11 @@ class Simulator:
         self.running_modelled_area = []
 
         print(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"])
-        self.grid.ignite(self.ignition.iloc[0]["row"]-7, self.ignition.iloc[0]["column"])
-        self.grid.ignite(self.ignition.iloc[0]["row"]+1-7, self.ignition.iloc[0]["column"])
-        self.grid.ignite(self.ignition.iloc[0]["row"]-1-7, self.ignition.iloc[0]["column"])
-        self.grid.ignite(self.ignition.iloc[0]["row"]-7, self.ignition.iloc[0]["column"]+1)
-        self.grid.ignite(self.ignition.iloc[0]["row"]-7, self.ignition.iloc[0]["column"]-1)
+        self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"]+1, self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"]-1, self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"]+1)
+        self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"]-1)
         self.grid.set_probability_grid()
 
     def load_data(self):
@@ -252,7 +252,6 @@ class Simulator:
         self.running_modelled_area.append(modelled_area * 0.5 * 0.5) # km^2
         self.running_observed_area.append(observed_area * 0.5 * 0.5) # km^2
 
-        # Update title.
         title = (
             f"Wildfire Simulation - "
             f"Step {self.step_index + 1}/{len(self.weather_times)}"
@@ -281,8 +280,6 @@ class Simulator:
 
 
     def save_results(self):
-        """Save simulation metrics to a CSV file."""
-
         results = pd.DataFrame({
             "Timestep": range(1, len(self.running_IoU) + 1),
             "IoU": self.running_IoU,
@@ -295,7 +292,6 @@ class Simulator:
         print("Simulation results saved to Results/simulation_metrics.csv")
 
     def run(self):
-        # Save data
         os.makedirs("Results", exist_ok=True)
 
         for step in range(len(self.weather_times)):

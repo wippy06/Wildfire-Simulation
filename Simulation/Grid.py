@@ -4,9 +4,7 @@ import numpy as np
 
 class Grid:
     def __init__(self, cell_data, weather_start):
-        """
-        cell data
-        """
+        # cell data
 
         self.cells = cell_data
 
