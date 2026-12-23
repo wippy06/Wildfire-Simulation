@@ -27,11 +27,11 @@ class Simulator:
         self.running_modelled_area = []
 
         print(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"])
-        self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"])
-        self.grid.ignite(self.ignition.iloc[0]["row"]+1, self.ignition.iloc[0]["column"])
-        self.grid.ignite(self.ignition.iloc[0]["row"]-1, self.ignition.iloc[0]["column"])
-        self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"]+1)
-        self.grid.ignite(self.ignition.iloc[0]["row"], self.ignition.iloc[0]["column"]-1)
+        self.grid.ignite(self.ignition.iloc[0]["row"]-7, self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"]+1-7, self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"]-1-7, self.ignition.iloc[0]["column"])
+        self.grid.ignite(self.ignition.iloc[0]["row"]-7, self.ignition.iloc[0]["column"]+1)
+        self.grid.ignite(self.ignition.iloc[0]["row"]-7, self.ignition.iloc[0]["column"]-1)
         self.grid.set_probability_grid()
 
     def load_data(self):
@@ -78,7 +78,7 @@ class Simulator:
 
         ignition_time = pd.to_datetime(self.ignition.iloc[0]["ignition_time_utc"],utc=True)
 
-        self.weather_times = self.weather["time_utc"].loc[lambda t: t >= ignition_time].drop_duplicates().sort_values().reset_index(drop = True).head(100)
+        self.weather_times = self.weather["time_utc"].loc[lambda t: t >= ignition_time].drop_duplicates().sort_values().reset_index(drop = True).head(140)
 
         self.weather = self.weather[self.weather["time_utc"].isin(self.weather_times)].reset_index(drop = True).copy()
 
@@ -271,10 +271,7 @@ class Simulator:
         self.fig.canvas.flush_events()
 
         plt.pause(0.001)
-
-        # Save screenshot of current timestep.
-        os.makedirs("Results", exist_ok=True)
-
+        
         filename = os.path.join(
             "Results",
             f"{self.step_index + 1}.png"
@@ -285,8 +282,6 @@ class Simulator:
 
     def save_results(self):
         """Save simulation metrics to a CSV file."""
-
-        os.makedirs("Results", exist_ok=True)
 
         results = pd.DataFrame({
             "Timestep": range(1, len(self.running_IoU) + 1),
@@ -300,6 +295,9 @@ class Simulator:
         print("Simulation results saved to Results/simulation_metrics.csv")
 
     def run(self):
+        # Save data
+        os.makedirs("Results", exist_ok=True)
+
         for step in range(len(self.weather_times)):
             self.step_index = step
 
